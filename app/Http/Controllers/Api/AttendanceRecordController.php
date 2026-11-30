@@ -507,4 +507,16 @@ public function dayWise(Request $request)
             'data' => $record,
         ], 200);
     }
+
+    public function isPresent(string $hrms_id): \Illuminate\Http\JsonResponse
+    {
+        $isWorking = AttendanceRecord::query()
+            ->where('user_id', $hrms_id)
+            ->whereDate('created_at', Carbon::today())
+            ->whereNotNull('check_in')
+            ->whereNull('check_out')
+            ->exists();
+
+        return response()->json(['is_working' => $isWorking]);
+    }
 }

@@ -42,6 +42,8 @@ Route::get('/network-test', function (Request $request) {
 });
 
 
+Route::get('is-present/{hrms_id}', [AttendanceRecordController::class, 'isPresent'])
+    ->whereNumber('hrms_id');
 
 
 
@@ -93,6 +95,7 @@ Route::group(['middleware' => "auth:sanctum"], function(){
     //     '/activity/end',
     //     [UserActivityController::class, 'end']
     // );
+
 
     Route::prefix('attendance')->group(function (){
         Route::post('check_in/{user?}', [AttendanceRecordController::class, 'checkIn']);
