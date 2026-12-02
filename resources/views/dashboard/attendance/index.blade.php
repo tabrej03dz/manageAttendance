@@ -791,13 +791,17 @@
                                         {{ \App\Services\AttendanceHours::format($monthlyHours['required']) }}
                                     </td>
 
-                                    {{-- Net Balance --}}
+                                   {{-- Total Balance --}}
                                     <td @class([
-                                        'whitespace-nowrap px-4 py-3 font-bold',
+                                        'whitespace-nowrap px-4 py-3',
                                         'text-emerald-700' => $monthlyHours['balance'] > 0,
                                         'text-red-700' => $monthlyHours['balance'] < 0,
+                                        'text-slate-700' => $monthlyHours['balance'] === 0,
                                     ])>
-                                        {{ \App\Services\AttendanceHours::format($monthlyHours['balance'], true) }}
+                                        <div class="text-xs font-semibold">Total Balance</div>
+                                        <div class="text-base font-bold">
+                                            {{ \App\Services\AttendanceHours::format($monthlyHours['balance'], true) }}
+                                        </div>
                                     </td>
 
                                     <td colspan="7" class="px-4 py-3 text-sm">
