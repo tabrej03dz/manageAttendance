@@ -422,6 +422,38 @@
                     </p>
                 </div>
             @else
+
+            <section class="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <h3 class="font-bold text-slate-900">
+                    Monthly Working Hours · {{ $selectedMonthDate->format('F Y') }}
+                </h3>
+
+                <p class="mt-1 text-sm text-slate-600">
+                    {{ $monthlyHours['days'] }} days included in working-hours totals
+                </p>
+
+                @if ($monthlyHours['days'] > 0)
+                    <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                        @foreach ([
+                            'worked' => 'Actual Hours',
+                            'required' => 'Required Hours',
+                            'extra' => 'Total Extra',
+                            'short' => 'Total Short',
+                            'balance' => 'Net Balance',
+                        ] as $key => $label)
+                            <div>
+                                <dt class="text-sm text-slate-600">{{ $label }}</dt>
+                                <dd class="font-bold text-slate-900">
+                                    {{ \App\Services\AttendanceHours::format(
+                                        $monthlyHours[$key],
+                                        $key === 'balance'
+                                    ) }}
+                                </dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @endif
+            </section>
             <!-- Attendance Table -->
             <div class="records-table-wrap records-scroll">
                 <table class="records-table">
@@ -451,9 +483,11 @@
                                     <th
                                         class="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
                                         Check-out Note</th>
-                                    <th
-                                        class="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                                        Working Hours</th>
+                                    <th>Actual Hours</th>
+                                    <th>Required Hours</th>
+                                    <th>Balance</th>
+
+                                        
                                     <th
                                         class="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
                                         Day Type</th>
@@ -641,9 +675,13 @@
                                                     @endif
                                                 </span>
                                             </td>
-                                            <td class="px-4 py-4 text-sm text-gray-700">
+                                            {{-- <td class="px-4 py-4 text-sm text-gray-700">
                                                 {{ $record?->duration ? App\Http\Controllers\HomeController::getTime($record->duration) : '' }}
-                                            </td>
+                                            </td> --}}
+
+                                            @include('dashboard.attendance.hoursCells', [
+                                                'dayHours' => $dailyHours->get($d->toDateString()),
+                                            ])
                                             <td class="px-4 py-4 text-sm text-gray-700">{{ $record?->day_type }}</td>
 {{--                                            <td class="px-4 py-4 text-sm text-gray-700">--}}
 {{--                                                {{ round($record?->check_out_distance) }} m</td>--}}

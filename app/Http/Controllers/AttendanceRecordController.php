@@ -14,6 +14,7 @@ use App\Http\Controllers\HomeController;
 use App\Models\Department;
 use App\Models\HalfDay;
 use App\Models\Leave;
+use App\Services\AttendanceHours;
 
 class AttendanceRecordController extends Controller
 {
@@ -159,7 +160,7 @@ private function officeEmployeeIds(Request $request): array
 
 
 
-    public function index(Request $request)
+    public function index(Request $request, AttendanceHours $hours)
     {
         $loggedInUser = $request->user();
 
@@ -173,10 +174,10 @@ private function officeEmployeeIds(Request $request): array
             : now()->format('Y-m');
 
         try {
-            $selectedMonth = Carbon::createFromFormat('Y-m', $month);
+            $selectedMonth = Carbon::createFromFormat('!Y-m', $month);
         } catch (\Throwable $e) {
             $month = now()->format('Y-m');
-            $selectedMonth = Carbon::createFromFormat('Y-m', $month);
+            $selectedMonth = Carbon::createFromFormat('!Y-m', $month);
         }
 
         $startOfMonth = $selectedMonth->copy()->startOfMonth();
@@ -287,9 +288,25 @@ private function officeEmployeeIds(Request $request): array
                 ->get();
         }
 
+        $dailyHours = collect();
+
+        if ($user) {
+            $recordsByDate = $attendanceRecords->groupBy(
+                fn (AttendanceRecord $record) => $record->check_in->toDateString()
+            );
+
+            $dailyHours = $recordsByDate->map(
+                fn ($records, string $date) => $hours->forDay($user, $records, $date)
+            );
+        }
+
+        $monthlyHours = $hours->monthlyTotals($dailyHours);
+
         return view('dashboard.attendance.index', compact(
             'dates',
             'attendanceRecords',
+            'dailyHours',
+            'monthlyHours',
             'users',
             'user',
             'month'
@@ -534,7 +551,7 @@ private function officeEmployeeIds(Request $request): array
 
 
 
-    public function dayWise(Request $request)
+    public function dayWise(Request $request, AttendanceHours $hours)
     {
         $loggedInUser = $request->user();
 
@@ -692,6 +709,7 @@ private function officeEmployeeIds(Request $request): array
                 'employees' => $employees,
                 'date' => $date,
                 'isManagement' => $isManagement,
+                'departments' => $departments,
             ]);
         }
 
@@ -716,10 +734,7 @@ private function officeEmployeeIds(Request $request): array
             })
             ->orderByDesc('id')
             ->get()
-            ->groupBy('user_id')
-            ->map(function ($records) {
-                return $records->first();
-            });
+            ->groupBy('user_id');
 
         /*
         |--------------------------------------------------------------------------
@@ -761,32 +776,24 @@ private function officeEmployeeIds(Request $request): array
         */
 
         $employees->setCollection(
-            $employees
-                ->getCollection()
-                ->map(function ($employee) use (
-                    $attendances,
-                    $leaves,
-                    $halfDays
-                ) {
+            $employees->getCollection()
+                ->map(function ($employee) use ($attendances, $leaves, $halfDays, $hours, $date) {
                     $employeeId = (int) $employee->id;
+                    $records = $attendances->get($employeeId, collect());
 
-                    $employee->attendance_record =
-                        $attendances->get($employeeId);
+                    $employee->attendance_record = $records->first(
+                        fn (AttendanceRecord $record) =>
+                            $record->check_in?->toDateString() === $date
+                    ) ?? $records->first();
 
-                    $employee->leave_record =
-                        $leaves->get($employeeId);
-
-                    $employee->half_day_record =
-                        $halfDays->get($employeeId);
-
-                    $employee->has_attendance =
-                        $attendances->has($employeeId);
+                    $employee->attendance_hours = $hours->forDay($employee, $records, $date);
+                    $employee->leave_record = $leaves->get($employeeId);
+                    $employee->half_day_record = $halfDays->get($employeeId);
+                    $employee->has_attendance = $attendances->has($employeeId);
 
                     return $employee;
                 })
-                ->sortByDesc(function ($employee) {
-                    return $employee->has_attendance ? 1 : 0;
-                })
+                ->sortByDesc(fn ($employee) => $employee->has_attendance ? 1 : 0)
                 ->values()
         );
 

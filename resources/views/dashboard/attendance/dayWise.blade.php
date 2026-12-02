@@ -454,7 +454,9 @@
                                 'Check-out Time',
                                 'Check-out Image',
                                 'Check-out Note',
-                                'Working Hours',
+                                'Actual Hours',
+                                'Required Hours',
+                                'Balance',
                                 'Check-in Distance',
                                 'Check-out Distance',
                                 'Add Note'
@@ -872,10 +874,9 @@
                                     @endif
                                 </td>
 
-                                {{-- Working hours --}}
-                                <td>
-                                    {{ $workingHours }}
-                                </td>
+                                @include('dashboard.attendance.hoursCells', [
+                                    'dayHours' => $employee->attendance_hours,
+                                ])
 
                                 {{-- Check-in distance --}}
                                 <td class="{{ $checkInDistance !== null && $checkInDistance > 100 ? 'text-red-700' : 'text-gray-700' }}">
