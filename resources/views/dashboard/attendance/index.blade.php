@@ -769,6 +769,52 @@
                                 @endforeach
                             </tbody>
                         </table>
+                        <tfoot class="border-t-2 border-slate-300 bg-slate-100">
+                            <tr>
+                                <th colspan="8" scope="row" class="px-4 py-3 text-left">
+                                    <div class="font-bold text-slate-900">
+                                        Monthly Total · {{ $selectedMonthDate->format('F Y') }}
+                                    </div>
+                                    <div class="text-xs font-normal text-slate-600">
+                                        {{ $monthlyHours['days'] }} days included
+                                    </div>
+                                </th>
+
+                                @if ($monthlyHours['days'] > 0)
+                                    {{-- Actual Hours --}}
+                                    <td class="whitespace-nowrap px-4 py-3 font-bold">
+                                        {{ \App\Services\AttendanceHours::format($monthlyHours['worked']) }}
+                                    </td>
+
+                                    {{-- Required Hours --}}
+                                    <td class="whitespace-nowrap px-4 py-3 font-bold">
+                                        {{ \App\Services\AttendanceHours::format($monthlyHours['required']) }}
+                                    </td>
+
+                                    {{-- Net Balance --}}
+                                    <td @class([
+                                        'whitespace-nowrap px-4 py-3 font-bold',
+                                        'text-emerald-700' => $monthlyHours['balance'] > 0,
+                                        'text-red-700' => $monthlyHours['balance'] < 0,
+                                    ])>
+                                        {{ \App\Services\AttendanceHours::format($monthlyHours['balance'], true) }}
+                                    </td>
+
+                                    <td colspan="7" class="px-4 py-3 text-sm">
+                                        <span class="mr-4 whitespace-nowrap font-semibold text-emerald-700">
+                                            Total Extra {{ \App\Services\AttendanceHours::format($monthlyHours['extra']) }}
+                                        </span>
+                                        <span class="whitespace-nowrap font-semibold text-red-700">
+                                            Total Short {{ \App\Services\AttendanceHours::format($monthlyHours['short']) }}
+                                        </span>
+                                    </td>
+                                @else
+                                    <td colspan="10" class="px-4 py-3 text-sm text-slate-600">
+                                        No completed attendance days with valid shift timings.
+                                    </td>
+                                @endif
+                            </tr>
+                        </tfoot>
                     </div>
 
                     @php
