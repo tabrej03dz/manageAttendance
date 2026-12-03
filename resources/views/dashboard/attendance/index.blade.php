@@ -364,7 +364,10 @@
     </span>
 </section>
 
-<form action="{{ route('attendance.index') }}" method="GET" class="filter-panel p-5 sm:p-6">
+<form id="attendance-filter-form"
+      action="{{ route('attendance.index') }}"
+      method="GET"
+      class="filter-panel p-5 sm:p-6">
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
         @role('super_admin|admin|owner')
             <div class="lg:col-span-5">
@@ -408,6 +411,7 @@
 @role('super_admin|owner|admin')
     <div class="mt-3 flex justify-end">
         <button type="submit"
+                form="attendance-filter-form"
                 formaction="{{ route('attendance.monthly-summary.pdf') }}"
                 class="record-button button-pdf">
             <i class="fas fa-file-pdf" aria-hidden="true"></i>
