@@ -397,19 +397,6 @@
 
     <!-- Attendance Records Section -->
     <section class="attendance-panel overflow-hidden">
-        <div class="flex flex-col gap-3 border-b border-slate-200 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div>
-                <h2 class="text-xl font-extrabold text-slate-900">Monthly Attendance Details</h2>
-                <p class="mt-1 text-sm font-medium text-slate-500">
-                    {{ $user?->name ?? auth()->user()->name }} की day-wise attendance details।
-                </p>
-            </div>
-
-            <span class="inline-flex w-max items-center gap-2 rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-extrabold text-indigo-700">
-                <i class="fas fa-calendar-days"></i>
-                {{ $dates->count() }} Days
-            </span>
-        </div>
 
         <div class="p-4 sm:p-6">
             @if(!$currentUser)
