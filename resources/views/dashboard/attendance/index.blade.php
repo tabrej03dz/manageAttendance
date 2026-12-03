@@ -285,6 +285,40 @@
             width: 100%;
         }
     }
+
+    .attendance-hero-compact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    color: #fff;
+}
+
+.attendance-hero-compact h1,
+.attendance-hero-compact .attendance-hero-month {
+    position: relative;
+    z-index: 1;
+}
+
+.attendance-hero-compact h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 750;
+    line-height: 1.3;
+}
+
+.attendance-hero-compact .attendance-hero-month {
+    padding: 4px 9px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
 </style>
 @endpush
 
@@ -322,30 +356,12 @@
 
 
 
-<section class="attendance-hero p-6 sm:p-8">
-    <div class="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-            <div class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white">
-                <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-                Attendance Management
-            </div>
+<section class="attendance-hero attendance-hero-compact">
+    <h1>Attendance Records</h1>
 
-            <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                Attendance Records
-            </h1>
-
-            <p class="mt-2 max-w-2xl text-sm font-medium leading-6 text-blue-100 sm:text-base">
-                Employee attendance, check-in, check-out, breaks, distance और monthly salary summary एक जगह देखें।
-            </p>
-        </div>
-
-        <div class="rounded-2xl border border-white/20 bg-white/10 px-5 py-4 text-white">
-            <p class="text-xs font-bold uppercase tracking-widest text-blue-200">Selected Month</p>
-            <p class="mt-1 text-xl font-extrabold">
-                {{ !empty($month) ? \Carbon\Carbon::parse($month . '-01')->format('F Y') : now()->format('F Y') }}
-            </p>
-        </div>
-    </div>
+    <span class="attendance-hero-month">
+        {{ $selectedMonthDate->format('F Y') }}
+    </span>
 </section>
 
 <form action="{{ route('attendance.index') }}" method="GET" class="filter-panel p-5 sm:p-6">
