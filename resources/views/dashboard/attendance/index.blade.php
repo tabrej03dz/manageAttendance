@@ -405,7 +405,16 @@
 
 
 
-
+@role('super_admin|owner|admin')
+    <div class="mt-3 flex justify-end">
+        <button type="submit"
+                formaction="{{ route('attendance.monthly-summary.pdf') }}"
+                class="record-button button-pdf">
+            <i class="fas fa-file-pdf" aria-hidden="true"></i>
+            Download All Employees PDF
+        </button>
+    </div>
+@endrole
 
 
 

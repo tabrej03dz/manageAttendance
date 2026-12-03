@@ -266,6 +266,9 @@ Route::middleware(['auth', 'track.activity', 'active.office'])->group(function (
 
 
     Route::prefix('attendance')->name('attendance.')->controller(App\Http\Controllers\AttendanceRecordController::class)->group(function(){
+        
+        Route::get('monthly-summary/pdf', 'downloadMonthlySummary')
+        ->name('monthly-summary.pdf');
         Route::get('index/{user?}', 'index')->name('index');
         Route::post('check_in/{user?}', 'checkIn')->name('check_in');
         Route::post('check_out/{user?}', 'checkOut')->name('check_out');

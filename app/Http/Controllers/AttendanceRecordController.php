@@ -15,6 +15,7 @@ use App\Models\Department;
 use App\Models\HalfDay;
 use App\Models\Leave;
 use App\Services\AttendanceHours;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class AttendanceRecordController extends Controller
 {
@@ -158,6 +159,63 @@ private function officeEmployeeIds(Request $request): array
         ->toArray();
 }
 
+
+public function downloadMonthlySummary(Request $request, AttendanceHours $hours)
+{
+    abort_unless(
+        $request->user()->hasAnyRole(['super_admin', 'owner', 'admin']),
+        403
+    );
+
+    $validated = $request->validate([
+        'month' => ['nullable', 'date_format:Y-m'],
+    ]);
+
+    $month = $validated['month'] ?? now()->format('Y-m');
+    $start = Carbon::createFromFormat('!Y-m', $month);
+    $nextMonth = $start->copy()->addMonth();
+
+    $officeId = $this->selectedOfficeId($request);
+    abort_unless($officeId, 403, 'No accessible office selected.');
+
+    $officeName = Office::query()->whereKey($officeId)->value('name');
+
+    $employees = User::query()
+        ->where('office_id', $officeId)
+        ->where('status', '1')
+        ->orderBy('name')
+        ->orderBy('id')
+        ->get(['id', 'name', 'check_in_time', 'check_out_time']);
+
+    $recordsByEmployee = AttendanceRecord::query()
+        ->whereIn('user_id', $employees->modelKeys())
+        ->where('check_in', '>=', $start)
+        ->where('check_in', '<', $nextMonth)
+        ->get(['id', 'user_id', 'check_in', 'check_out'])
+        ->groupBy('user_id');
+
+    $rows = $employees->map(function (User $employee) use ($hours, $recordsByEmployee) {
+        $records = $recordsByEmployee->get($employee->id, collect());
+
+        $days = $records
+            ->groupBy(fn (AttendanceRecord $record) => $record->check_in->toDateString())
+            ->map(fn ($dailyRecords, string $date) =>
+                $hours->forDay($employee, $dailyRecords, $date)
+            );
+
+        return [
+            'name' => $employee->name,
+            'totals' => $hours->monthlyTotals($days),
+        ];
+    });
+
+    return Pdf::loadView('dashboard.attendance.monthlySummaryPdf', [
+        'rows' => $rows,
+        'monthLabel' => $start->format('F Y'),
+        'officeName' => $officeName,
+    ])->setPaper('a4', 'portrait')
+      ->download("attendance-summary-{$month}.pdf");
+}
 
 
     public function index(Request $request, AttendanceHours $hours)
