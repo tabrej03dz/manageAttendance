@@ -903,10 +903,6 @@ public function downloadMonthlySummary(Request $request, AttendanceHours $hours)
         return view('dashboard.attendance.noteForm', compact('type',  'record'));
     }
 
-    // public function manualEntryForm(){
-    //     $employees = HomeController::employeeList();
-    //     return view('dashboard.attendance.manualEntryForm', compact('employees'));
-    // }
 
     public function manualEntryForm(Request $request)
     {
@@ -920,46 +916,144 @@ public function downloadMonthlySummary(Request $request, AttendanceHours $hours)
         return view('dashboard.attendance.manualEntryForm', compact('employees'));
     }
 
-    // public function store(Request $request){
+    // public function store(Request $request)
+    // {
+    //     $officeId = $this->activeOfficeId($request);
+
     //     $request->validate([
-    //         'employee_id' => 'required',
-    //         'date' => 'required',
+    //         'employee_id' => 'required|exists:users,id',
+    //         'date' => 'required|date',
     //         'check_in' => 'required',
     //         'check_out' => 'required',
     //     ]);
 
+    //     $employee = User::where('office_id', $officeId)
+    //         ->where('id', $request->employee_id)
+    //         ->firstOrFail();
 
     //     AttendanceRecord::create([
-    //         'user_id' => $request->employee_id,
-    //         'check_in' => $request->date.' '.$request->check_in,
-    //         'check_out' => $request->date.' '.$request->check_out,
+    //         'user_id' => $employee->id,
+    //         'check_in' => $request->date . ' ' . $request->check_in,
+    //         'check_out' => $request->date . ' ' . $request->check_out,
     //     ]);
 
     //     return back()->with('success', 'Attendance record created successfully');
     // }
 
-
     public function store(Request $request)
-    {
-        $officeId = $this->activeOfficeId($request);
+{
+    $actor = $request->user();
+    abort_unless($actor && $actor->can('manual attendance entry'), 403);
 
-        $request->validate([
-            'employee_id' => 'required|exists:users,id',
-            'date' => 'required|date',
-            'check_in' => 'required',
-            'check_out' => 'required',
+    $officeId = $this->selectedOfficeId($request);
+    abort_unless($officeId, 403, 'No accessible office selected.');
+
+    $validated = $request->validate([
+        'employee_id' => ['required', 'integer'],
+        'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+        'check_in' => ['required', 'date_format:H:i'],
+        'check_out' => ['required', 'date_format:H:i'],
+    ]);
+
+    $date = $validated['date'];
+    $dayStart = Carbon::createFromFormat('!Y-m-d', $date);
+    $nextDayStart = $dayStart->copy()->addDay();
+
+    $checkIn = Carbon::createFromFormat(
+        '!Y-m-d H:i',
+        $date . ' ' . $validated['check_in']
+    );
+
+    $checkOut = Carbon::createFromFormat(
+        '!Y-m-d H:i',
+        $date . ' ' . $validated['check_out']
+    );
+
+    if ($checkOut->lessThanOrEqualTo($checkIn)) {
+        throw \Illuminate\Validation\ValidationException::withMessages([
+            'check_out' => 'Check out time must be later than check in time.',
         ]);
+    }
 
-        $employee = User::where('office_id', $officeId)
-            ->where('id', $request->employee_id)
+    $duration = intdiv(
+        $checkOut->getTimestamp() - $checkIn->getTimestamp(),
+        60
+    );
+
+    $record = \Illuminate\Support\Facades\DB::transaction(function () use (
+        $validated,
+        $officeId,
+        $actor,
+        $dayStart,
+        $nextDayStart,
+        $checkIn,
+        $checkOut,
+        $duration
+    ) {
+        // Ek employee ki concurrent manual submissions ko serialize karo.
+        $employee = User::query()
+            ->whereKey($validated['employee_id'])
+            ->where('office_id', $officeId)
+            ->lockForUpdate()
             ->firstOrFail();
 
-        AttendanceRecord::create([
-            'user_id' => $employee->id,
-            'check_in' => $request->date . ' ' . $request->check_in,
-            'check_out' => $request->date . ' ' . $request->check_out,
+        $late = 0;
+
+        if ($employee->check_in_time !== null) {
+            $scheduledCheckIn = $dayStart->copy()->setTimeFromTimeString(
+                $employee->check_in_time->format('H:i:s')
+            );
+
+            if ($checkIn->greaterThan($scheduledCheckIn->copy()->addMinutes(5))) {
+                $late = intdiv(
+                    $checkIn->getTimestamp() - $scheduledCheckIn->getTimestamp(),
+                    60
+                );
+            }
+        }
+
+        $record = AttendanceRecord::query()
+            ->where('user_id', $employee->id)
+            ->where(function ($query) use ($dayStart, $nextDayStart) {
+                $query->where(function ($query) use ($dayStart, $nextDayStart) {
+                    $query->where('check_in', '>=', $dayStart)
+                        ->where('check_in', '<', $nextDayStart);
+                })->orWhere(function ($query) use ($dayStart, $nextDayStart) {
+                    $query->whereNull('check_in')
+                        ->where('check_out', '>=', $dayStart)
+                        ->where('check_out', '<', $nextDayStart);
+                });
+            })
+            ->orderByRaw('CASE WHEN check_in IS NULL THEN 1 ELSE 0 END')
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first() ?? new AttendanceRecord(['user_id' => $employee->id]);
+
+        $record->fill([
+            'check_in' => $checkIn,
+            'check_out' => $checkOut,
+            'duration' => $duration,
+            'late' => $late,
         ]);
 
-        return back()->with('success', 'Attendance record created successfully');
-    }
+        if ($record->isDirty('check_in')) {
+            $record->check_in_by = $actor->id;
+        }
+
+        if ($record->isDirty('check_out')) {
+            $record->check_out_by = $actor->id;
+        }
+
+        $record->save();
+
+        return $record;
+    }, 3);
+
+    return back()->with(
+        'success',
+        $record->wasRecentlyCreated
+            ? 'Attendance record created successfully.'
+            : 'Attendance record updated successfully.'
+    );
+}
 }
