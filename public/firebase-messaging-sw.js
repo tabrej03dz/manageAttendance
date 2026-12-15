@@ -50,11 +50,10 @@ self.addEventListener('notificationclick', (event) => {
         data.conversation_id ||
         event.notification?.data?.FCM_MSG?.data?.conversation_id;
 
-    if (!conversationId) {
-        return;
-    }
-
-    const url = `/chat/${conversationId}`;
+    const payload = data.FCM_MSG?.data || data;
+    const isAttendance = payload.type === 'attendance_reminder';
+    if (!isAttendance && !conversationId) return;
+    const url = isAttendance ? '/attendance-reminders/inbox' : `/chat/${conversationId}`;
 
     event.waitUntil(
         clients.matchAll({

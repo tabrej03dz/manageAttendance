@@ -88,7 +88,7 @@ class BreakController extends Controller
         $break = LunchBreak::find($request->break_id);
         try {
             $break->update([
-                'end_time' => Carbon::now()->format('h:i'),
+                'end_time' => Carbon::now()->format('H:i:s'),
                 'end_latitude' => $request->latitude,
                 'end_longitude' => $request->longitude,
                 'end_distance' => $request->distance,

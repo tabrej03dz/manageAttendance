@@ -163,3 +163,14 @@ Route::group(['middleware' => "auth:sanctum"], function(){
 
 
 
+
+// Attendance reminders: management and private employee inbox.
+Route::middleware('auth:sanctum')->prefix('attendance-reminders')->name('api.attendance-reminders.')->group(function () {
+    $controller = \App\Http\Controllers\AttendanceReminderController::class;
+    Route::get('inbox', [$controller, 'inbox'])->name('inbox');
+    Route::post('notices/{notice}/read', [$controller, 'read'])->whereNumber('notice')->name('read');
+    Route::get('/', [$controller, 'index'])->name('index');
+    Route::post('/', [$controller, 'store'])->name('store');
+    Route::put('{reminder}', [$controller, 'update'])->whereNumber('reminder')->name('update');
+    Route::delete('{reminder}', [$controller, 'destroy'])->whereNumber('reminder')->name('destroy');
+});
