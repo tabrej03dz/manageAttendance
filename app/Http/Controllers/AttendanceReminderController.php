@@ -65,11 +65,24 @@ class AttendanceReminderController extends Controller
 
     public function destroy(Request $request, AttendanceReminder $reminder)
     {
-        abort_unless($this->offices($request)->pluck('id')->contains($reminder->office_id), 404);
-        // Keep delivery history and daily de-duplication intact.
-        $reminder->update(['enabled' => false]);
-        if ($request->is('api/*')) { return response()->json(['success' => true]); }
-        return back()->with('success', 'Reminder disabled.');
+        abort_unless(
+            $this->offices($request)->pluck('id')->contains($reminder->office_id),
+            404
+        );
+
+        // Retain the rule row for existing notice foreign keys and message history.
+        \Illuminate\Support\Facades\DB::transaction(function () use ($reminder) {
+            $reminder->update(['enabled' => false]);
+            $reminder->delete();
+        });
+
+        if ($request->is('api/*')) {
+            return response()->json(['success' => true]);
+        }
+
+        return redirect()
+            ->route('attendance-reminders.index')
+            ->with('success', 'Reminder deleted successfully.');
     }
 
     public function inbox(Request $request)
