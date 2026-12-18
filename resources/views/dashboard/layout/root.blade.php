@@ -723,6 +723,7 @@
 
 @auth
     @include('chat.partials.notifications')
+@include('attendance-reminders.alerts')
 @endauth
 
 @if(auth()->check() && isset($currentUserActivityId))
@@ -848,6 +849,7 @@
 @endif
 
 @include('chat.partials.notifications')
+@include('attendance-reminders.alerts')
 
 </body>
 </html>

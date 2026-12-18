@@ -266,7 +266,7 @@ Route::middleware(['auth', 'track.activity', 'active.office'])->group(function (
 
 
     Route::prefix('attendance')->name('attendance.')->controller(App\Http\Controllers\AttendanceRecordController::class)->group(function(){
-        
+
         Route::get('monthly-summary/pdf', 'downloadMonthlySummary')
         ->name('monthly-summary.pdf');
         Route::get('index/{user?}', 'index')->name('index');
@@ -599,4 +599,15 @@ Route::prefix('logs')
             ->name('destroy-all');
     });
 
+});
+
+// Attendance reminders: management and private employee inbox.
+Route::middleware('auth')->prefix('attendance-reminders')->name('attendance-reminders.')->group(function () {
+    $controller = \App\Http\Controllers\AttendanceReminderController::class;
+    Route::get('inbox', [$controller, 'inbox'])->name('inbox');
+    Route::post('notices/{notice}/read', [$controller, 'read'])->whereNumber('notice')->name('read');
+    Route::get('/', [$controller, 'index'])->name('index');
+    Route::post('/', [$controller, 'store'])->name('store');
+    Route::put('{reminder}', [$controller, 'update'])->whereNumber('reminder')->name('update');
+    Route::delete('{reminder}', [$controller, 'destroy'])->whereNumber('reminder')->name('destroy');
 });

@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \App\Models\AttendanceRecord::observe(\App\Observers\AttendanceReminderObserver::class);
+        \App\Models\LunchBreak::observe(\App\Observers\AttendanceReminderObserver::class);
         //
     }
 }

@@ -111,8 +111,9 @@ class ChatFcmService
                         'fcm_options' => [
                             'link' =>
                                 url(
-                                    '/chat/' .
-                                    $data['conversation_id']
+                                    ($data['type'] ?? '') === 'attendance_reminder'
+                                        ? '/attendance-reminders/inbox'
+                                        : '/chat/' . $data['conversation_id']
                                 ),
                         ],
                     ],

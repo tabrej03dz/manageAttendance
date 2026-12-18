@@ -20,3 +20,4 @@ yarn-error.log
 /storage/firebase/service-account.json
 /storage/app/firebase/service-account.json
 storage/firebase/service-account.json
+*.zip
