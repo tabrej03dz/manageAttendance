@@ -888,24 +888,30 @@
         object-fit: cover;
     }
 
-    .birthday-popup-team-list {
-        margin-top: 18px;
-        display: grid;
+    .birthday-popup-team-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
         gap: 10px;
-        max-height: 245px;
-        overflow-y: auto;
-        padding-right: 3px;
+        margin-top: 20px;
+    }
+
+    .birthday-popup-team-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+        gap: 12px;
+        margin-top: 14px;
     }
 
     .birthday-popup-team-item {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        border: 1px solid rgba(255,255,255,.20);
-        border-radius: 17px;
-        background: rgba(15,23,42,.16);
-        padding: 12px;
+        min-width: 0;
+        border: 1px solid rgba(255,255,255,.24);
+        border-radius: 18px;
+        background: rgba(255,255,255,.12);
+        padding: 15px;
         text-align: left;
+        overflow-wrap: anywhere;
     }
 
     .birthday-popup-actions {
@@ -1355,23 +1361,40 @@
     @endif
 
 
-    {{-- Premium Birthday Popup: sirf logged-in birthday employee ko personal wish --}}
-    @if($isUserBirthdayToday)
-        @php
-            $birthdayOfficeName = optional($user->office)->name
-                ?? $activeOffice?->name
-                ?? 'आपके कार्यालय';
+    @php
+        /*
+        |--------------------------------------------------------------------------
+        | Other Birthday Employees
+        |--------------------------------------------------------------------------
+        | Logged-in employee को team birthday list से हटा दिया गया है।
+        | इसलिए अपना birthday होने पर अपनी ही team card दिखाई नहीं देगी।
+        */
+        $otherBirthdayEmployees = $todayBirthdayEmployees
+            ->reject(function ($birthdayEmployee) {
+                return (int) $birthdayEmployee->id === (int) auth()->id();
+            })
+            ->values();
+    @endphp
 
-            $loggedInBirthdayInitials = collect(explode(' ', $user->name ?? 'User'))
-                ->filter()
-                ->take(2)
-                ->map(fn ($part) => strtoupper(mb_substr($part, 0, 1)))
-                ->implode('');
+    {{-- Birthday popup: personal wish and today's other team birthdays. --}}
+    @if($isUserBirthdayToday || $otherBirthdayEmployees->isNotEmpty())
+        @if($isUserBirthdayToday)
+            @php
+                $birthdayOfficeName = optional($user->office)->name
+                    ?? $activeOffice?->name
+                    ?? 'आपके कार्यालय';
 
-            $loggedInBirthdayPhoto = !empty($user->photo)
-                ? asset('storage/' . $user->photo)
-                : null;
-        @endphp
+                $loggedInBirthdayInitials = collect(explode(' ', $user->name ?? 'User'))
+                    ->filter()
+                    ->take(2)
+                    ->map(fn ($part) => strtoupper(mb_substr($part, 0, 1)))
+                    ->implode('');
+
+                $loggedInBirthdayPhoto = !empty($user->photo)
+                    ? asset('storage/' . $user->photo)
+                    : null;
+            @endphp
+        @endif
 
         <div
             id="birthday-popup"
@@ -1394,62 +1417,160 @@
                 <div class="birthday-popup-content">
                     <div class="birthday-popup-cake">🎂</div>
 
-                    <span class="birthday-popup-kicker">
-                        <i class="fas fa-star"></i>
-                        Today Is Your Special Day
-                    </span>
+                    @if($isUserBirthdayToday)
+                        <span class="birthday-popup-kicker">
+                            <i class="fas fa-star"></i>
+                            Today Is Your Special Day
+                        </span>
 
-                    <h2 id="birthday-popup-title" class="birthday-popup-title">
-                        Happy Birthday, {{ $user->name }}! 🎉
-                    </h2>
+                        <h2 id="birthday-popup-title" class="birthday-popup-title">
+                            Happy Birthday, {{ $user->name }}! 🎉
+                        </h2>
 
-                    <p class="birthday-popup-message">
-                        आपके जन्मदिन पर हम आपके अच्छे स्वास्थ्य, सफलता और खुशियों की
-                        कामना करते हैं। <strong>{{ $birthdayOfficeName }}</strong> की ओर से
-                        आपको जन्मदिन की ढेरों शुभकामनाएं!
-                    </p>
+                        <p class="birthday-popup-message">
+                            आपके जन्मदिन पर हम आपके अच्छे स्वास्थ्य, सफलता और खुशियों की
+                            कामना करते हैं। <strong>{{ $birthdayOfficeName }}</strong> की ओर से
+                            आपको जन्मदिन की ढेरों शुभकामनाएं!
+                        </p>
 
-                    <div class="birthday-popup-person">
-                        <div class="flex items-center gap-4">
-                            <div class="birthday-popup-avatar">
-                                @if($loggedInBirthdayPhoto)
-                                    <img
-                                        src="{{ $loggedInBirthdayPhoto }}"
-                                        alt="{{ $user->name }}"
-                                        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-                                    >
-                                    <span class="hidden h-full w-full items-center justify-center">
+                        <div class="birthday-popup-person">
+                            <div class="flex items-center gap-4">
+                                <div class="birthday-popup-avatar">
+                                    @if($loggedInBirthdayPhoto)
+                                        <img
+                                            src="{{ $loggedInBirthdayPhoto }}"
+                                            alt="{{ $user->name }}"
+                                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                        >
+                                        <span class="hidden h-full w-full items-center justify-center">
+                                            {{ $loggedInBirthdayInitials ?: 'U' }}
+                                        </span>
+                                    @else
                                         {{ $loggedInBirthdayInitials ?: 'U' }}
-                                    </span>
-                                @else
-                                    {{ $loggedInBirthdayInitials ?: 'U' }}
-                                @endif
-                            </div>
+                                    @endif
+                                </div>
 
-                            <div class="min-w-0 flex-1">
-                                <p class="truncate text-lg font-black text-white">
-                                    {{ $user->name }}
-                                </p>
-
-                                <p class="mt-1 text-sm font-semibold text-purple-100">
-                                    {{ $user->designation
-                                        ?? optional($user->department)->name
-                                        ?? optional($user->office)->name
-                                        ?? 'Team Member'
-                                    }}
-                                </p>
-
-                                @if($userBirthdayAge !== null)
-                                    <p class="mt-2 inline-flex items-center gap-2 text-xs font-extrabold text-yellow-200">
-                                        <i class="fas fa-gift"></i>
-                                        Celebrating {{ $userBirthdayAge }} wonderful years
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-lg font-black text-white">
+                                        {{ $user->name }}
                                     </p>
-                                @endif
-                            </div>
 
-                            <div class="shrink-0 text-4xl">🎁</div>
+                                    <p class="mt-1 text-sm font-semibold text-purple-100">
+                                        {{ $user->designation
+                                            ?? optional($user->department)->name
+                                            ?? optional($user->office)->name
+                                            ?? 'Team Member'
+                                        }}
+                                    </p>
+
+                                    @if($userBirthdayAge !== null)
+                                        <p class="mt-2 inline-flex items-center gap-2 text-xs font-extrabold text-yellow-200">
+                                            <i class="fas fa-gift"></i>
+                                            Celebrating {{ $userBirthdayAge }} wonderful years
+                                        </p>
+                                    @endif
+                                </div>
+
+                                <div class="shrink-0 text-4xl">🎁</div>
+                            </div>
                         </div>
-                    </div>
+
+                    @else
+                        <span class="birthday-popup-kicker">
+                            <i class="fas fa-birthday-cake"></i>
+                            Team Birthday Celebration
+                        </span>
+
+                        <h2 id="birthday-popup-title" class="birthday-popup-title">
+                            आज इन Team Members का Birthday है 🎈
+                        </h2>
+
+                        <p class="birthday-popup-message">
+                            आइए मिलकर अपने Team Members को जन्मदिन की हार्दिक शुभकामनाएं दें।
+                        </p>
+                    @endif
+
+                    @if($otherBirthdayEmployees->isNotEmpty())
+                        <div class="birthday-popup-team-heading">
+                            @if($isUserBirthdayToday)
+                                <h3 class="text-lg font-extrabold text-white">
+                                    आज इन Team Members का भी Birthday है 🎈
+                                </h3>
+                            @endif
+
+                            <span class="birthday-count-badge">
+                                <i class="fas fa-birthday-cake text-yellow-300"></i>
+                                {{ $otherBirthdayEmployees->count() }}
+                                {{ \Illuminate\Support\Str::plural('Birthday', $otherBirthdayEmployees->count()) }}
+                            </span>
+                        </div>
+
+                        <div class="birthday-popup-team-list" role="list">
+                            @foreach($otherBirthdayEmployees as $birthdayEmployee)
+                                @php
+                                    $popupBirthdayInitials = collect(explode(' ', $birthdayEmployee->name ?? 'User'))
+                                        ->filter()
+                                        ->take(2)
+                                        ->map(fn ($part) => strtoupper(mb_substr($part, 0, 1)))
+                                        ->implode('');
+
+                                    $popupBirthdayPhoto = !empty($birthdayEmployee->photo)
+                                        ? asset('storage/' . $birthdayEmployee->photo)
+                                        : null;
+
+                                    $popupBirthdayOffice = optional($birthdayEmployee->office)->name
+                                        ?? 'Office Team';
+                                @endphp
+
+                                <article class="birthday-popup-team-item" role="listitem">
+                                    <div class="flex items-center gap-3">
+                                        <div class="birthday-popup-avatar">
+                                            @if($popupBirthdayPhoto)
+                                                <img
+                                                    src="{{ $popupBirthdayPhoto }}"
+                                                    alt="{{ $birthdayEmployee->name }}"
+                                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                                >
+                                                <span class="hidden h-full w-full items-center justify-center">
+                                                    {{ $popupBirthdayInitials ?: 'U' }}
+                                                </span>
+                                            @else
+                                                {{ $popupBirthdayInitials ?: 'U' }}
+                                            @endif
+                                        </div>
+
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-base font-extrabold text-white break-words">
+                                                {{ $birthdayEmployee->name }}
+                                            </p>
+
+                                            <p class="mt-1 text-xs font-semibold text-purple-100 break-words">
+                                                {{ $popupBirthdayOffice }}
+                                            </p>
+
+                                            @if($birthdayEmployee->birthday_age !== null)
+                                                <p class="mt-1 text-xs font-bold text-yellow-200">
+                                                    Turns {{ $birthdayEmployee->birthday_age }} today
+                                                </p>
+                                            @endif
+                                        </div>
+
+                                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-300/20 text-xl" aria-hidden="true">
+                                            🎁
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-3 rounded-xl border border-white/15 bg-slate-950/15 px-3 py-3">
+                                        <p class="text-xs font-semibold leading-5 text-white break-words">
+                                            आज <strong>{{ $birthdayEmployee->name }}</strong> का जन्मदिन है।
+                                            पूरी <strong>{{ $popupBirthdayOffice }}</strong> की ओर से
+                                            जन्मदिन की हार्दिक शुभकामनाएं! 🎉
+                                        </p>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    @endif
 
                     <div class="birthday-popup-actions">
                         <button
@@ -1467,7 +1588,7 @@
                             class="birthday-popup-button birthday-popup-button-secondary"
                         >
                             <i class="fas fa-check"></i>
-                            Thank You
+                            {{ $isUserBirthdayToday ? 'Thank You' : 'Close' }}
                         </button>
                     </div>
                 </div>
@@ -1710,21 +1831,6 @@
             </div>
         </div>
     </section>
-
-    @php
-        /*
-        |--------------------------------------------------------------------------
-        | Other Birthday Employees
-        |--------------------------------------------------------------------------
-        | Logged-in employee को team birthday list से हटा दिया गया है।
-        | इसलिए अपना birthday होने पर अपनी ही team card दिखाई नहीं देगी।
-        */
-        $otherBirthdayEmployees = $todayBirthdayEmployees
-            ->reject(function ($birthdayEmployee) {
-                return (int) $birthdayEmployee->id === (int) auth()->id();
-            })
-            ->values();
-    @endphp
 
     {{-- Birthday Celebration --}}
     @if($isUserBirthdayToday || $otherBirthdayEmployees->isNotEmpty())
@@ -2919,6 +3025,7 @@
         const birthdayCloseButton = document.getElementById('birthday-popup-close');
         const birthdayDoneButton = document.getElementById('birthday-popup-done');
         const birthdayCelebrateButton = document.getElementById('birthday-celebrate-button');
+        let birthdayPreviousFocus = null;
 
         function createBirthdayConfetti() {
             if (!birthdayPopup) {
@@ -2961,23 +3068,33 @@
                 return;
             }
 
+            birthdayPreviousFocus = document.activeElement;
             birthdayPopup.classList.add('is-visible');
             birthdayPopup.setAttribute('aria-hidden', 'false');
             document.body.classList.add('birthday-popup-open');
+            birthdayCloseButton?.focus();
             createBirthdayConfetti();
         }
 
         function closeBirthdayPopup() {
-            if (!birthdayPopup) {
+            if (!birthdayPopup || !birthdayPopup.classList.contains('is-visible')) {
                 return;
             }
 
             birthdayPopup.classList.remove('is-visible');
             birthdayPopup.setAttribute('aria-hidden', 'true');
             document.body.classList.remove('birthday-popup-open');
+            birthdayPopup.querySelectorAll('.birthday-confetti').forEach(function (confetti) {
+                confetti.remove();
+            });
+
+            if (birthdayPreviousFocus && birthdayPreviousFocus.isConnected) {
+                birthdayPreviousFocus.focus();
+            }
         }
 
         if (birthdayPopup) {
+            document.body.appendChild(birthdayPopup);
             window.setTimeout(openBirthdayPopup, 450);
 
             birthdayCloseButton?.addEventListener('click', closeBirthdayPopup);
@@ -2991,8 +3108,32 @@
             });
 
             document.addEventListener('keydown', function (event) {
+                if (!birthdayPopup.classList.contains('is-visible')) {
+                    return;
+                }
+
                 if (event.key === 'Escape') {
+                    event.preventDefault();
                     closeBirthdayPopup();
+                    return;
+                }
+
+                if (event.key === 'Tab') {
+                    const buttons = Array.from(birthdayPopup.querySelectorAll('button:not([disabled])'));
+                    const firstButton = buttons[0];
+                    const lastButton = buttons[buttons.length - 1];
+
+                    if (!firstButton || !lastButton) {
+                        return;
+                    }
+
+                    if (event.shiftKey && document.activeElement === firstButton) {
+                        event.preventDefault();
+                        lastButton.focus();
+                    } else if (!event.shiftKey && document.activeElement === lastButton) {
+                        event.preventDefault();
+                        firstButton.focus();
+                    }
                 }
             });
         }
