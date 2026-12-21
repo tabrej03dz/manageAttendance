@@ -68,47 +68,6 @@ Route::middleware('auth')->prefix('chat')->name('chat.')->group(function () {
 
 
 
-// Route::middleware('auth')->group(function () {
-
-//     Route::get('/chat', [
-//         ChatController::class,
-//         'index'
-//     ])->name('chat.index');
-
-//     Route::get('/chat/start/{user}', [
-//         ChatController::class,
-//         'startPrivateChat'
-//     ])->name('chat.start');
-
-//     Route::post('/chat/team/create', [
-//         ChatController::class,
-//         'createTeamChat'
-//     ])->name('chat.team.create');
-
-//     Route::get('/chat/{conversation}', [
-//         ChatController::class,
-//         'show'
-//     ])->name('chat.show');
-
-//     Route::post('/chat/{conversation}/send', [
-//         ChatController::class,
-//         'send'
-//     ])->name('chat.send');
-
-//     Route::get('/chat/{conversation}/messages', [
-//         ChatController::class,
-//         'messages'
-//     ])->name('chat.messages');
-
-//     Route::post('/chat/{conversation}/read', [
-//         ChatController::class,
-//         'markRead'
-//     ])->name('chat.read');
-// });
-
-
-
-
 Route::post('/new-user-lead/store', [NewUserLeadController::class, 'store'])->name('request.store');
 
 Route::get('privacy-policy', function(){
