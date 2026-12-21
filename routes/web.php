@@ -103,32 +103,6 @@ Route::post('/login/otp', [App\Http\Controllers\Auth\LoginController::class, 've
 
 Route::middleware(['auth', 'track.activity', 'active.office'])->group(function (){
 
-
-    // Route::prefix('user-activity')
-    //     ->name('user-activity.')
-    //     ->group(function () {
-    //         Route::post(
-    //             'heartbeat',
-    //             [UserActivityController::class, 'heartbeat']
-    //         )->name('heartbeat');
-
-    //         Route::post(
-    //             'end',
-    //             [UserActivityController::class, 'end']
-    //         )->name('end');
-
-    //         Route::get(
-    //             '/',
-    //             [UserActivityPageController::class, 'index']
-    //         )->name('index');
-
-    //         Route::get(
-    //             'user/{user}',
-    //             [UserActivityPageController::class, 'show']
-    //         )->name('show');
-    //     });
-
-
     Route::prefix('user-activity')
     ->name('user-activity.')
     ->group(function () {
