@@ -21,107 +21,107 @@ class AttendanceRecordController extends Controller
 {
 
 
-private function activeOfficeId(Request $request): ?int
-{
-    $user = $request->user();
+    private function activeOfficeId(Request $request): ?int
+    {
+        $user = $request->user();
 
-    if (!$user) {
+        if (!$user) {
+            return null;
+        }
+
+        /*
+        * Sabse pehle session me selected office dekhenge.
+        */
+        $sessionOfficeId = $request->session()->get('active_office_id');
+
+        if ($sessionOfficeId && (int) $sessionOfficeId > 0) {
+            return (int) $sessionOfficeId;
+        }
+
+        /*
+        * Normal admin/employee ka assigned office.
+        */
+        if ($user->office_id && (int) $user->office_id > 0) {
+            return (int) $user->office_id;
+        }
+
+        /*
+        * Owner ke paas users.office_id nahi ho sakta.
+        * Isliye uska first owned office default select hoga.
+        */
+        if ($user->hasRole('owner')) {
+            return Office::query()
+                ->where('owner_id', $user->id)
+                ->orderBy('id')
+                ->value('id');
+        }
+
+        /*
+        * Super admin ke liye first office fallback.
+        */
+        if ($user->hasRole('super_admin')) {
+            return Office::query()
+                ->orderBy('id')
+                ->value('id');
+        }
+
         return null;
     }
 
-    /*
-     * Sabse pehle session me selected office dekhenge.
-     */
-    $sessionOfficeId = $request->session()->get('active_office_id');
+    private function allowedOfficeIds(Request $request): array
+    {
+        $user = $request->user();
 
-    if ($sessionOfficeId && (int) $sessionOfficeId > 0) {
-        return (int) $sessionOfficeId;
-    }
+        if (!$user) {
+            return [];
+        }
 
-    /*
-     * Normal admin/employee ka assigned office.
-     */
-    if ($user->office_id && (int) $user->office_id > 0) {
-        return (int) $user->office_id;
-    }
-
-    /*
-     * Owner ke paas users.office_id nahi ho sakta.
-     * Isliye uska first owned office default select hoga.
-     */
-    if ($user->hasRole('owner')) {
-        return Office::query()
-            ->where('owner_id', $user->id)
-            ->orderBy('id')
-            ->value('id');
-    }
-
-    /*
-     * Super admin ke liye first office fallback.
-     */
-    if ($user->hasRole('super_admin')) {
-        return Office::query()
-            ->orderBy('id')
-            ->value('id');
-    }
-
-    return null;
-}
-
-private function allowedOfficeIds(Request $request): array
-{
-    $user = $request->user();
-
-    if (!$user) {
-        return [];
-    }
-
-    /*
-     * Super admin kisi bhi office ko access kar sakta hai.
-     */
-    if ($user->hasRole('super_admin')) {
-        return Office::query()
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->toArray();
-    }
-
-    /*
-     * Owner sirf apne offices access kar sakta hai.
-     */
-    if ($user->hasRole('owner')) {
-        return Office::query()
-            ->where('owner_id', $user->id)
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->toArray();
-    }
-
-    /*
-     * Office switch permission wale user owner ke offices access kar sakte hain.
-     */
-    if (
-        $user->can('switch offices') ||
-        $user->can('switch office')
-    ) {
-        $currentOffice = $user->office;
-
-        if ($currentOffice && $currentOffice->owner_id) {
+        /*
+        * Super admin kisi bhi office ko access kar sakta hai.
+        */
+        if ($user->hasRole('super_admin')) {
             return Office::query()
-                ->where('owner_id', $currentOffice->owner_id)
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
                 ->toArray();
         }
-    }
 
-    /*
-     * Normal admin/employee sirf assigned office.
-     */
-    return $user->office_id
-        ? [(int) $user->office_id]
-        : [];
-}
+        /*
+        * Owner sirf apne offices access kar sakta hai.
+        */
+        if ($user->hasRole('owner')) {
+            return Office::query()
+                ->where('owner_id', $user->id)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->toArray();
+        }
+
+        /*
+        * Office switch permission wale user owner ke offices access kar sakte hain.
+        */
+        if (
+            $user->can('switch offices') ||
+            $user->can('switch office')
+        ) {
+            $currentOffice = $user->office;
+
+            if ($currentOffice && $currentOffice->owner_id) {
+                return Office::query()
+                    ->where('owner_id', $currentOffice->owner_id)
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->toArray();
+            }
+        }
+
+        /*
+        * Normal admin/employee sirf assigned office.
+        */
+        return $user->office_id
+            ? [(int) $user->office_id]
+            : [];
+    }
 
 private function selectedOfficeId(Request $request): ?int
 {
