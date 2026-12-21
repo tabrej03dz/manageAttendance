@@ -123,99 +123,99 @@ class AttendanceRecordController extends Controller
             : [];
     }
 
-private function selectedOfficeId(Request $request): ?int
-{
-    $activeOfficeId = $this->activeOfficeId($request);
-    $allowedOfficeIds = $this->allowedOfficeIds($request);
+    private function selectedOfficeId(Request $request): ?int
+    {
+        $activeOfficeId = $this->activeOfficeId($request);
+        $allowedOfficeIds = $this->allowedOfficeIds($request);
 
-    if (
-        $activeOfficeId &&
-        in_array((int) $activeOfficeId, $allowedOfficeIds, true)
-    ) {
-        return (int) $activeOfficeId;
+        if (
+            $activeOfficeId &&
+            in_array((int) $activeOfficeId, $allowedOfficeIds, true)
+        ) {
+            return (int) $activeOfficeId;
+        }
+
+        /*
+        * Session office invalid ho to allowed offices ka first office.
+        */
+        return !empty($allowedOfficeIds)
+            ? (int) $allowedOfficeIds[0]
+            : null;
     }
 
-    /*
-     * Session office invalid ho to allowed offices ka first office.
-     */
-    return !empty($allowedOfficeIds)
-        ? (int) $allowedOfficeIds[0]
-        : null;
-}
+    private function officeEmployeeIds(Request $request): array
+    {
+        $officeId = $this->selectedOfficeId($request);
 
-private function officeEmployeeIds(Request $request): array
-{
-    $officeId = $this->selectedOfficeId($request);
+        if (!$officeId) {
+            return [];
+        }
 
-    if (!$officeId) {
-        return [];
+        return User::query()
+            ->where('office_id', $officeId)
+            ->where('status', '1')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->toArray();
     }
 
-    return User::query()
-        ->where('office_id', $officeId)
-        ->where('status', '1')
-        ->pluck('id')
-        ->map(fn ($id) => (int) $id)
-        ->toArray();
-}
 
+    public function downloadMonthlySummary(Request $request, AttendanceHours $hours)
+    {
+        abort_unless(
+            $request->user()->hasAnyRole(['super_admin', 'owner', 'admin']),
+            403
+        );
 
-public function downloadMonthlySummary(Request $request, AttendanceHours $hours)
-{
-    abort_unless(
-        $request->user()->hasAnyRole(['super_admin', 'owner', 'admin']),
-        403
-    );
+        $validated = $request->validate([
+            'month' => ['nullable', 'date_format:Y-m'],
+        ]);
 
-    $validated = $request->validate([
-        'month' => ['nullable', 'date_format:Y-m'],
-    ]);
+        $month = $validated['month'] ?? now()->format('Y-m');
+        $start = Carbon::createFromFormat('!Y-m', $month);
+        $nextMonth = $start->copy()->addMonth();
 
-    $month = $validated['month'] ?? now()->format('Y-m');
-    $start = Carbon::createFromFormat('!Y-m', $month);
-    $nextMonth = $start->copy()->addMonth();
+        $officeId = $this->selectedOfficeId($request);
+        abort_unless($officeId, 403, 'No accessible office selected.');
 
-    $officeId = $this->selectedOfficeId($request);
-    abort_unless($officeId, 403, 'No accessible office selected.');
+        $officeName = Office::query()->whereKey($officeId)->value('name');
 
-    $officeName = Office::query()->whereKey($officeId)->value('name');
+        $employees = User::query()
+            ->where('office_id', $officeId)
+            ->where('status', '1')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name', 'check_in_time', 'check_out_time']);
 
-    $employees = User::query()
-        ->where('office_id', $officeId)
-        ->where('status', '1')
-        ->orderBy('name')
-        ->orderBy('id')
-        ->get(['id', 'name', 'check_in_time', 'check_out_time']);
+        $recordsByEmployee = AttendanceRecord::query()
+            ->whereIn('user_id', $employees->modelKeys())
+            ->where('check_in', '>=', $start)
+            ->where('check_in', '<', $nextMonth)
+            ->get(['id', 'user_id', 'check_in', 'check_out'])
+            ->groupBy('user_id');
 
-    $recordsByEmployee = AttendanceRecord::query()
-        ->whereIn('user_id', $employees->modelKeys())
-        ->where('check_in', '>=', $start)
-        ->where('check_in', '<', $nextMonth)
-        ->get(['id', 'user_id', 'check_in', 'check_out'])
-        ->groupBy('user_id');
+        $rows = $employees->map(function (User $employee) use ($hours, $recordsByEmployee) {
+            $records = $recordsByEmployee->get($employee->id, collect());
 
-    $rows = $employees->map(function (User $employee) use ($hours, $recordsByEmployee) {
-        $records = $recordsByEmployee->get($employee->id, collect());
+            $days = $records
+                ->groupBy(fn (AttendanceRecord $record) => $record->check_in->toDateString())
+                ->map(fn ($dailyRecords, string $date) =>
+                    $hours->forDay($employee, $dailyRecords, $date)
+                );
 
-        $days = $records
-            ->groupBy(fn (AttendanceRecord $record) => $record->check_in->toDateString())
-            ->map(fn ($dailyRecords, string $date) =>
-                $hours->forDay($employee, $dailyRecords, $date)
-            );
+            return [
+                'name' => $employee->name,
+                'totals' => $hours->monthlyTotals($days),
+            ];
+        });
 
-        return [
-            'name' => $employee->name,
-            'totals' => $hours->monthlyTotals($days),
-        ];
-    });
-
-    return Pdf::loadView('dashboard.attendance.monthlySummaryPdf', [
-        'rows' => $rows,
-        'monthLabel' => $start->format('F Y'),
-        'officeName' => $officeName,
-    ])->setPaper('a4', 'portrait')
-      ->download("attendance-summary-{$month}.pdf");
-}
+        return Pdf::loadView('dashboard.attendance.monthlySummaryPdf', [
+            'rows' => $rows,
+            'monthLabel' => $start->format('F Y'),
+            'officeName' => $officeName,
+        ])->setPaper('a4', 'portrait')
+        ->download("attendance-summary-{$month}.pdf");
+    }
 
 
     public function index(Request $request, AttendanceHours $hours)
@@ -522,9 +522,9 @@ public function downloadMonthlySummary(Request $request, AttendanceHours $hours)
             $record->check_out_image = str_replace('public/', '', $file);
             $record->save();
         }
-//        if (!$request->latitude || !$request->longitude){
-//            return view('dashboard.settingInstruction');
-//        }
+        //        if (!$request->latitude || !$request->longitude){
+        //            return view('dashboard.settingInstruction');
+        //        }
 
         if (Carbon::parse($record->check_out)->format('H:i:s') < Carbon::parse($user->check_out_time)->format('H:i:s') ){
             $checkOutTime = Carbon::parse($record->check_out)->format('H:i:s');
@@ -941,119 +941,119 @@ public function downloadMonthlySummary(Request $request, AttendanceHours $hours)
     // }
 
     public function store(Request $request)
-{
-    $actor = $request->user();
-    abort_unless($actor && $actor->can('manual attendance entry'), 403);
+    {
+        $actor = $request->user();
+        abort_unless($actor && $actor->can('manual attendance entry'), 403);
 
-    $officeId = $this->selectedOfficeId($request);
-    abort_unless($officeId, 403, 'No accessible office selected.');
+        $officeId = $this->selectedOfficeId($request);
+        abort_unless($officeId, 403, 'No accessible office selected.');
 
-    $validated = $request->validate([
-        'employee_id' => ['required', 'integer'],
-        'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
-        'check_in' => ['required', 'date_format:H:i'],
-        'check_out' => ['required', 'date_format:H:i'],
-    ]);
-
-    $date = $validated['date'];
-    $dayStart = Carbon::createFromFormat('!Y-m-d', $date);
-    $nextDayStart = $dayStart->copy()->addDay();
-
-    $checkIn = Carbon::createFromFormat(
-        '!Y-m-d H:i',
-        $date . ' ' . $validated['check_in']
-    );
-
-    $checkOut = Carbon::createFromFormat(
-        '!Y-m-d H:i',
-        $date . ' ' . $validated['check_out']
-    );
-
-    if ($checkOut->lessThanOrEqualTo($checkIn)) {
-        throw \Illuminate\Validation\ValidationException::withMessages([
-            'check_out' => 'Check out time must be later than check in time.',
+        $validated = $request->validate([
+            'employee_id' => ['required', 'integer'],
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'check_in' => ['required', 'date_format:H:i'],
+            'check_out' => ['required', 'date_format:H:i'],
         ]);
-    }
 
-    $duration = intdiv(
-        $checkOut->getTimestamp() - $checkIn->getTimestamp(),
-        60
-    );
+        $date = $validated['date'];
+        $dayStart = Carbon::createFromFormat('!Y-m-d', $date);
+        $nextDayStart = $dayStart->copy()->addDay();
 
-    $record = \Illuminate\Support\Facades\DB::transaction(function () use (
-        $validated,
-        $officeId,
-        $actor,
-        $dayStart,
-        $nextDayStart,
-        $checkIn,
-        $checkOut,
-        $duration
-    ) {
-        // Ek employee ki concurrent manual submissions ko serialize karo.
-        $employee = User::query()
-            ->whereKey($validated['employee_id'])
-            ->where('office_id', $officeId)
-            ->lockForUpdate()
-            ->firstOrFail();
+        $checkIn = Carbon::createFromFormat(
+            '!Y-m-d H:i',
+            $date . ' ' . $validated['check_in']
+        );
 
-        $late = 0;
+        $checkOut = Carbon::createFromFormat(
+            '!Y-m-d H:i',
+            $date . ' ' . $validated['check_out']
+        );
 
-        if ($employee->check_in_time !== null) {
-            $scheduledCheckIn = $dayStart->copy()->setTimeFromTimeString(
-                $employee->check_in_time->format('H:i:s')
-            );
+        if ($checkOut->lessThanOrEqualTo($checkIn)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'check_out' => 'Check out time must be later than check in time.',
+            ]);
+        }
 
-            if ($checkIn->greaterThan($scheduledCheckIn->copy()->addMinutes(5))) {
-                $late = intdiv(
-                    $checkIn->getTimestamp() - $scheduledCheckIn->getTimestamp(),
-                    60
+        $duration = intdiv(
+            $checkOut->getTimestamp() - $checkIn->getTimestamp(),
+            60
+        );
+
+        $record = \Illuminate\Support\Facades\DB::transaction(function () use (
+            $validated,
+            $officeId,
+            $actor,
+            $dayStart,
+            $nextDayStart,
+            $checkIn,
+            $checkOut,
+            $duration
+        ) {
+            // Ek employee ki concurrent manual submissions ko serialize karo.
+            $employee = User::query()
+                ->whereKey($validated['employee_id'])
+                ->where('office_id', $officeId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $late = 0;
+
+            if ($employee->check_in_time !== null) {
+                $scheduledCheckIn = $dayStart->copy()->setTimeFromTimeString(
+                    $employee->check_in_time->format('H:i:s')
                 );
+
+                if ($checkIn->greaterThan($scheduledCheckIn->copy()->addMinutes(5))) {
+                    $late = intdiv(
+                        $checkIn->getTimestamp() - $scheduledCheckIn->getTimestamp(),
+                        60
+                    );
+                }
             }
-        }
 
-        $record = AttendanceRecord::query()
-            ->where('user_id', $employee->id)
-            ->where(function ($query) use ($dayStart, $nextDayStart) {
-                $query->where(function ($query) use ($dayStart, $nextDayStart) {
-                    $query->where('check_in', '>=', $dayStart)
-                        ->where('check_in', '<', $nextDayStart);
-                })->orWhere(function ($query) use ($dayStart, $nextDayStart) {
-                    $query->whereNull('check_in')
-                        ->where('check_out', '>=', $dayStart)
-                        ->where('check_out', '<', $nextDayStart);
-                });
-            })
-            ->orderByRaw('CASE WHEN check_in IS NULL THEN 1 ELSE 0 END')
-            ->orderByDesc('id')
-            ->lockForUpdate()
-            ->first() ?? new AttendanceRecord(['user_id' => $employee->id]);
+            $record = AttendanceRecord::query()
+                ->where('user_id', $employee->id)
+                ->where(function ($query) use ($dayStart, $nextDayStart) {
+                    $query->where(function ($query) use ($dayStart, $nextDayStart) {
+                        $query->where('check_in', '>=', $dayStart)
+                            ->where('check_in', '<', $nextDayStart);
+                    })->orWhere(function ($query) use ($dayStart, $nextDayStart) {
+                        $query->whereNull('check_in')
+                            ->where('check_out', '>=', $dayStart)
+                            ->where('check_out', '<', $nextDayStart);
+                    });
+                })
+                ->orderByRaw('CASE WHEN check_in IS NULL THEN 1 ELSE 0 END')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first() ?? new AttendanceRecord(['user_id' => $employee->id]);
 
-        $record->fill([
-            'check_in' => $checkIn,
-            'check_out' => $checkOut,
-            'duration' => $duration,
-            'late' => $late,
-        ]);
+            $record->fill([
+                'check_in' => $checkIn,
+                'check_out' => $checkOut,
+                'duration' => $duration,
+                'late' => $late,
+            ]);
 
-        if ($record->isDirty('check_in')) {
-            $record->check_in_by = $actor->id;
-        }
+            if ($record->isDirty('check_in')) {
+                $record->check_in_by = $actor->id;
+            }
 
-        if ($record->isDirty('check_out')) {
-            $record->check_out_by = $actor->id;
-        }
+            if ($record->isDirty('check_out')) {
+                $record->check_out_by = $actor->id;
+            }
 
-        $record->save();
+            $record->save();
 
-        return $record;
-    }, 3);
+            return $record;
+        }, 3);
 
-    return back()->with(
-        'success',
-        $record->wasRecentlyCreated
-            ? 'Attendance record created successfully.'
-            : 'Attendance record updated successfully.'
-    );
-}
+        return back()->with(
+            'success',
+            $record->wasRecentlyCreated
+                ? 'Attendance record created successfully.'
+                : 'Attendance record updated successfully.'
+        );
+    }
 }
