@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AttendanceRecord;
 use App\Models\Leave;
 use App\Models\Office;
 use App\Models\User;
 use App\Models\UserAdditionalInformation;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use App\Models\EmployeeEducationalQualification;
 
@@ -39,24 +36,8 @@ class HomeController extends Controller
     public function index()
     {
 
-        //        $halfDayRecords = AttendanceRecord::whereDateBetween('created_at', );
         return view('home');
     }
-
-    // public function profile(User $user)
-    // {
-    //     // dd($user);
-
-    //     $leaves = Leave::where('user_id', $user->id)
-    //         ->whereDate('start_date', '>', today())
-    //         ->get();
-
-
-
-    //     $infos = UserAdditionalInformation::where('user_id', $user->id)->get();
-
-    //     return view('dashboard.user.profile', compact('leaves', 'user', 'infos'));
-    // }
 
     public function profile(User $user)
     {
