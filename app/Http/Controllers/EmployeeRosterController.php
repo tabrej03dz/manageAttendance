@@ -17,46 +17,6 @@ use Throwable;
 
 class EmployeeRosterController extends Controller
 {
-    // private function activeOfficeId(Request $request): ?int
-    // {
-    //     return $request->user()?->activeOfficeId();
-    // }
-
-    // private function allowedOfficeIds(Request $request): array
-    // {
-    //     $user = $request->user();
-
-    //     if (!$user) {
-    //         return [];
-    //     }
-
-    //     if (
-    //         $user->hasRole('super_admin') ||
-    //         $user->hasRole('owner') ||
-    //         $user->hasRole('admin')
-    //     ) {
-    //         $officeId = $user->activeOfficeId();
-    //         return $officeId ? [(int) $officeId] : [];
-    //     }
-
-    //     if ($user->office_id) {
-    //         return [(int) $user->office_id];
-    //     }
-
-    //     return [];
-    // }
-
-    // private function officeEmployeesQuery(Request $request)
-    // {
-    //     $officeIds = $this->allowedOfficeIds($request);
-
-    //     return User::query()->when(!empty($officeIds), function ($q) use ($officeIds) {
-    //         $q->whereIn('office_id', $officeIds);
-    //     }, function ($q) {
-    //         $q->whereRaw('1 = 0');
-    //     });
-    // }
-
     // private function sortEmployeesHierarchically($employees)
     // {
     //     $employees = collect($employees);

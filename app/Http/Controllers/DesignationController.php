@@ -1210,7 +1210,7 @@ class DesignationController extends Controller
     public function toggleStatus(
         Request $request,
         Designation $designation
-    ) {
+    ){
         /*
         |--------------------------------------------------------------------------
         | Check Access
