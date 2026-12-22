@@ -916,30 +916,6 @@ class AttendanceRecordController extends Controller
         return view('dashboard.attendance.manualEntryForm', compact('employees'));
     }
 
-    // public function store(Request $request)
-    // {
-    //     $officeId = $this->activeOfficeId($request);
-
-    //     $request->validate([
-    //         'employee_id' => 'required|exists:users,id',
-    //         'date' => 'required|date',
-    //         'check_in' => 'required',
-    //         'check_out' => 'required',
-    //     ]);
-
-    //     $employee = User::where('office_id', $officeId)
-    //         ->where('id', $request->employee_id)
-    //         ->firstOrFail();
-
-    //     AttendanceRecord::create([
-    //         'user_id' => $employee->id,
-    //         'check_in' => $request->date . ' ' . $request->check_in,
-    //         'check_out' => $request->date . ' ' . $request->check_out,
-    //     ]);
-
-    //     return back()->with('success', 'Attendance record created successfully');
-    // }
-
     public function store(Request $request)
     {
         $actor = $request->user();
