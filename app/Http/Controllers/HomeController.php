@@ -58,58 +58,58 @@ class HomeController extends Controller
     //     return view('dashboard.user.profile', compact('leaves', 'user', 'infos'));
     // }
 
-public function profile(User $user)
-{
-    /*
-    |--------------------------------------------------------------------------
-    | Upcoming Leaves
-    |--------------------------------------------------------------------------
-    */
+    public function profile(User $user)
+    {
+        /*
+        |--------------------------------------------------------------------------
+        | Upcoming Leaves
+        |--------------------------------------------------------------------------
+        */
 
-    $leaves = Leave::query()
-        ->where('user_id', $user->id)
-        ->whereDate('start_date', '>', today())
-        ->get();
+        $leaves = Leave::query()
+            ->where('user_id', $user->id)
+            ->whereDate('start_date', '>', today())
+            ->get();
 
-    /*
-    |--------------------------------------------------------------------------
-    | Additional Information
-    |--------------------------------------------------------------------------
-    */
+        /*
+        |--------------------------------------------------------------------------
+        | Additional Information
+        |--------------------------------------------------------------------------
+        */
 
-    $infos = UserAdditionalInformation::query()
-        ->where('user_id', $user->id)
-        ->get();
+        $infos = UserAdditionalInformation::query()
+            ->where('user_id', $user->id)
+            ->get();
 
-    /*
-    |--------------------------------------------------------------------------
-    | Educational Qualifications
-    |--------------------------------------------------------------------------
-    */
+        /*
+        |--------------------------------------------------------------------------
+        | Educational Qualifications
+        |--------------------------------------------------------------------------
+        */
 
-    $qualifications = EmployeeEducationalQualification::query()
-        ->where('user_id', $user->id)
-        ->orderByRaw('passing_year IS NULL')
-        ->orderBy('passing_year')
-        ->orderBy('id')
-        ->get();
+        $qualifications = EmployeeEducationalQualification::query()
+            ->where('user_id', $user->id)
+            ->orderByRaw('passing_year IS NULL')
+            ->orderBy('passing_year')
+            ->orderBy('id')
+            ->get();
 
-    /*
-    |--------------------------------------------------------------------------
-    | Employee Profile
-    |--------------------------------------------------------------------------
-    */
+        /*
+        |--------------------------------------------------------------------------
+        | Employee Profile
+        |--------------------------------------------------------------------------
+        */
 
-    return view(
-        'dashboard.user.profile',
-        compact(
-            'leaves',
-            'user',
-            'infos',
-            'qualifications'
-        )
-    );
-}
+        return view(
+            'dashboard.user.profile',
+            compact(
+                'leaves',
+                'user',
+                'infos',
+                'qualifications'
+            )
+        );
+    }
 
     public function changePassword(Request $request, User $user)
     {
@@ -186,180 +186,6 @@ public function profile(User $user)
     }
 
 
-    // static function employeeList()
-    // {
-    //     $user = auth()->user();
-    //     if ($user->hasRole('super_admin|admin')) {
-    //         if ($user->hasRole('super_admin')) {
-    //             $employees = User::all();
-    //         } else {
-    //             $office = $user->office;
-    //             $employees = $office->users;
-    //         }
-    //     } elseif ($user->hasRole('owner')) {
-    //         $officeIds = Office::where('owner_id', $user->id)->pluck('id');
-    //         $employees = User::whereIn('office_id', $officeIds)->get();
-    //     } else {
-    //     //   if ($user->hasRole('team_leader')) {
-    //             $employees = $user->members;
-    //             $record = User::where('id', $user->id)->first();
-    //             $employees->push($record);
-
-
-
-    //             // Recursively get all members under this leader
-    //             $employees = $user->getAllTeamMembers();
-
-    //             // Include the current team leader in the list
-    //             $employees->push($user);
-    //     //            } else {
-    //     //                $employees = User::where('id', $user->id)->get();
-    //     //            }
-    //     }
-    //     return $employees;
-    // }
-
-    // static function employeeList()
-    // {
-    //     $user = auth()->user();
-
-    //     if (!$user) {
-    //         return collect();
-    //     }
-
-    //     $activeOfficeId = $user->activeOfficeId();
-
-    //     if (!$activeOfficeId) {
-    //         return collect();
-    //     }
-
-    //     if ($user->hasRole('super_admin') || $user->hasRole('admin') || $user->hasRole('owner')) {
-    //         $employees = User::where('office_id', $activeOfficeId)->get();
-    //         return self::sortEmployeesHierarchically($employees);
-    //     }
-
-    //     if ($user->hasRole('team_leader')) {
-    //         $employees = $user->getAllTeamMembers()->filter(function ($member) use ($activeOfficeId) {
-    //             return (int) $member->office_id === (int) $activeOfficeId;
-    //         });
-
-    //         if ((int) $user->office_id === (int) $activeOfficeId) {
-    //             $employees->push($user);
-    //         }
-
-    //         return self::sortEmployeesHierarchically($employees->unique('id')->values());
-    //     }
-
-    //     if ((int) $user->office_id === (int) $activeOfficeId) {
-    //         return collect([$user]);
-    //     }
-
-    //     return collect();
-    // }
-
-
-//     static function employeeList()
-// {
-//     $user = auth()->user();
-
-//     if (!$user) {
-//         return collect();
-//     }
-
-//     $activeOfficeId = session('active_office_id');
-
-//     if (!$activeOfficeId || (int) $activeOfficeId <= 0) {
-//         $activeOfficeId = $user->office_id;
-//     }
-
-//     if (!$activeOfficeId || (int) $activeOfficeId <= 0) {
-//         return collect();
-//     }
-
-//     $activeOfficeId = (int) $activeOfficeId;
-
-//     if ($user->hasRole('super_admin') || $user->hasRole('admin') || $user->hasRole('owner')) {
-//         $employees = User::where('office_id', $activeOfficeId)->get();
-
-//         return self::sortEmployeesHierarchically($employees);
-//     }
-
-//     if ($user->can('switch offices') || $user->can('switch office')) {
-//         $currentOffice = $user->office;
-
-//         if (!$currentOffice || !$currentOffice->owner_id) {
-//             return collect();
-//         }
-
-//         $isAllowedOffice = Office::where('id', $activeOfficeId)
-//             ->where('owner_id', $currentOffice->owner_id)
-//             ->exists();
-
-//         if (!$isAllowedOffice) {
-//             return collect();
-//         }
-
-//         $employees = User::where('office_id', $activeOfficeId)->get();
-
-//         return self::sortEmployeesHierarchically($employees);
-//     }
-
-//     if ($user->hasRole('team_leader')) {
-//         $employees = $user->getAllTeamMembers()->filter(function ($member) use ($activeOfficeId) {
-//             return (int) $member->office_id === (int) $activeOfficeId;
-//         });
-
-//         if ((int) $user->office_id === (int) $activeOfficeId) {
-//             $employees->push($user);
-//         }
-
-//         return self::sortEmployeesHierarchically($employees->unique('id')->values());
-//     }
-
-//     if ((int) $user->office_id === (int) $activeOfficeId) {
-//         return collect([$user]);
-//     }
-
-//     return collect();
-// }
-
-
-
-    // static function sortEmployeesHierarchically($employees)
-    // {
-    //     $employees = collect($employees);
-
-    //     $grouped = $employees->groupBy('team_leader_id');
-    //     $sorted = collect();
-
-    //     $appendChildren = function ($leaderId) use (&$appendChildren, $grouped, &$sorted) {
-    //         if (!isset($grouped[$leaderId])) {
-    //             return;
-    //         }
-
-    //         foreach ($grouped[$leaderId]->sortBy('name') as $employee) {
-    //             $sorted->push($employee);
-    //             $appendChildren($employee->id);
-    //         }
-    //     };
-
-    //     if (isset($grouped[null])) {
-    //         foreach ($grouped[null]->sortBy('name') as $employee) {
-    //             $sorted->push($employee);
-    //             $appendChildren($employee->id);
-    //         }
-    //     }
-
-    //     $remaining = $employees->whereNotIn('id', $sorted->pluck('id'));
-
-    //     foreach ($remaining->sortBy('name') as $employee) {
-    //         $sorted->push($employee);
-    //         $appendChildren($employee->id);
-    //     }
-
-    //     return $sorted->unique('id')->values();
-    // }
-
     static function latitudeInDMS($decimal)
     {
         // Determine if the latitude is in the Northern or Southern Hemisphere
@@ -403,16 +229,6 @@ public function profile(User $user)
         // Return the formatted DMS string with hemisphere
         return sprintf("%d°%d'%0.1f\"%s", $degrees, $minutes, $seconds, $hemisphere);
     }
-
-    //    public function changePass(){
-    //        $user = User::where('admin@admin.com')
-    //    }
-
-
-    // public function mainindex()
-    // {
-    //     return view('mainpage.index');
-    // }
 
 
 
@@ -651,7 +467,7 @@ public function profile(User $user)
 
         /*
          * Duplicate employee IDs हटाएं।
-         */
+        */
         $employees = $employees
             ->filter(function ($employee) {
                 return !empty($employee->id);
