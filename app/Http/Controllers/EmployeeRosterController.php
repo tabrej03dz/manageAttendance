@@ -17,77 +17,7 @@ use Throwable;
 
 class EmployeeRosterController extends Controller
 {
-    // private function sortEmployeesHierarchically($employees)
-    // {
-    //     $employees = collect($employees);
-
-    //     $grouped = $employees->groupBy('team_leader_id');
-    //     $sorted = collect();
-
-    //     $appendChildren = function ($leaderId) use (&$appendChildren, $grouped, &$sorted) {
-    //         if (!isset($grouped[$leaderId])) {
-    //             return;
-    //         }
-
-    //         foreach ($grouped[$leaderId]->sortBy('name') as $employee) {
-    //             $sorted->push($employee);
-    //             $appendChildren($employee->id);
-    //         }
-    //     };
-
-    //     if (isset($grouped[null])) {
-    //         foreach ($grouped[null]->sortBy('name') as $employee) {
-    //             $sorted->push($employee);
-    //             $appendChildren($employee->id);
-    //         }
-    //     }
-
-    //     $remaining = $employees->whereNotIn('id', $sorted->pluck('id'));
-
-    //     foreach ($remaining->sortBy('name') as $employee) {
-    //         $sorted->push($employee);
-    //         $appendChildren($employee->id);
-    //     }
-
-    //     return $sorted->unique('id')->values();
-    // }
-
-    // private function rosterEditPermissionNames(): array
-    // {
-    //     return [
-    //         'edit roster',
-    //         'edit roaster',
-    //         'edit raoster',
-    //     ];
-    // }
-
-    // private function canEditRoster($user): bool
-    // {
-    //     if (!$user) {
-    //         return false;
-    //     }
-
-    //     foreach ($this->rosterEditPermissionNames() as $permission) {
-    //         if ($user->can($permission)) {
-    //             return true;
-    //         }
-    //     }
-
-    //     return false;
-    // }
-
-    // private function employeeBelongsToAllowedOffice(Request $request, int $employeeId): bool
-    // {
-    //     return $this->officeEmployeesQuery($request)
-    //         ->where('id', $employeeId)
-    //         ->exists();
-    // }
-
-    // private function rosterEditErrorMessage(): string
-    // {
-    //     return 'Aapke paas roster edit permission nahi hai.';
-    // }
-
+    
     // private function ownRosterErrorMessage(): string
     // {
     //     return 'Aap apna roster status change nahi kar sakte. Sirf dusre employees ka kar sakte hain.';
