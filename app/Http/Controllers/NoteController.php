@@ -36,29 +36,6 @@ public function __construct(
         return view('dashboard.note.index', compact('notes'));
     }
 
-    // public function create(){
-
-    //     if (auth()->user()->hasRole('super_admin')){
-    //         $offices = Office::all();
-    //     }elseif(auth()->user()->hasRole('owner')){
-    //         $officeNames = Office::where('owner_id', auth()->user()->id)->pluck('name');
-    //         //            $roles = Role::where(function ($query) use ($officeNames) {
-    //         //                foreach ($officeNames as $officeName) {
-    //         //                    $query->orWhere('name', 'like', $officeName . '%');
-    //         //                }
-    //         //            })->get();
-    //         $offices = auth()->user()->offices;
-    //     }else{
-    //         //            $roles = Role::where('name', 'like', auth()->user()->office->name.'%')->get();
-    //         $offices = Office::find(auth()->user()->office_id);
-    //     }
-
-
-    //         //        $employees = HomeController::employeeList();
-    //     return view('dashboard.note.create', compact( 'offices'));
-    // }
-
-
     public function create()
 {
     $user = auth()->user();
