@@ -296,23 +296,6 @@ class LunchBreakController extends Controller
         return redirect('home');
     }
 
-    // public function index(Request $request)
-    // {
-    //     $date = $request->date
-    //         ? Carbon::parse($request->date)->toDateString()
-    //         : Carbon::today()->toDateString();
-
-    //     /*
-    //      * Main fix:
-    //      * Pehle HomeController::employeeList() aa raha tha.
-    //      * Usme inactive/register request wale users bhi aa rahe the.
-    //      * Ab EmployeeController jaisa office + status filter use ho raha hai.
-    //      */
-    //     $users = $this->activeEmployees($request);
-
-    //     return view('dashboard.break.index', compact('users', 'date'));
-    // }
-
     public function index(Request $request)
     {
         $date = $request->date
