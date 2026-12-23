@@ -69,148 +69,148 @@ class LogViewerController extends Controller
     /**
      * Log viewer page.
      */
-public function index(Request $request)
-{
-    $this->authorizeAccess();
+    public function index(Request $request)
+    {
+        $this->authorizeAccess();
 
-    $logDirectory = $this->logDirectory();
+        $logDirectory = $this->logDirectory();
 
-    if (!File::isDirectory($logDirectory)) {
-        File::makeDirectory($logDirectory, 0755, true);
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Log files list
-    |--------------------------------------------------------------------------
-    | Latest modified file sabse upar rahegi.
-    */
-
-    $logFiles = collect(File::files($logDirectory))
-        ->filter(function ($file) {
-            return strtolower($file->getExtension()) === 'log';
-        })
-        ->sortByDesc(function ($file) {
-            return $file->getMTime();
-        })
-        ->map(function ($file) {
-            return [
-                'name'        => $file->getFilename(),
-                'size'        => $this->formatBytes($file->getSize()),
-                'modified_at' => date('d-m-Y h:i:s A', $file->getMTime()),
-                'timestamp'   => $file->getMTime(),
-            ];
-        })
-        ->values();
-
-    $selectedFile = basename(
-        (string) $request->query(
-            'file',
-            $logFiles->first()['name'] ?? 'laravel.log'
-        )
-    );
-
-    $search = trim((string) $request->query('search', ''));
-
-    $perPage = (int) $request->query('per_page', 25);
-
-    if (!in_array($perPage, [10, 25, 50, 100, 250], true)) {
-        $perPage = 25;
-    }
-
-    $entries = collect();
-
-    $selectedPath = $logDirectory . DIRECTORY_SEPARATOR . $selectedFile;
-
-    if (
-        str_ends_with(strtolower($selectedFile), '.log') &&
-        File::exists($selectedPath) &&
-        File::isFile($selectedPath)
-    ) {
-        $content = File::get($selectedPath);
-
-        $entries = $this->parseLogEntries($content);
+        if (!File::isDirectory($logDirectory)) {
+            File::makeDirectory($logDirectory, 0755, true);
+        }
 
         /*
         |--------------------------------------------------------------------------
-        | Latest entry first
+        | Log files list
         |--------------------------------------------------------------------------
+        | Latest modified file sabse upar rahegi.
         */
 
-        $entries = $entries
-            ->sortByDesc(function ($entry) {
-                return $entry['timestamp_unix'];
+        $logFiles = collect(File::files($logDirectory))
+            ->filter(function ($file) {
+                return strtolower($file->getExtension()) === 'log';
+            })
+            ->sortByDesc(function ($file) {
+                return $file->getMTime();
+            })
+            ->map(function ($file) {
+                return [
+                    'name'        => $file->getFilename(),
+                    'size'        => $this->formatBytes($file->getSize()),
+                    'modified_at' => date('d-m-Y h:i:s A', $file->getMTime()),
+                    'timestamp'   => $file->getMTime(),
+                ];
             })
             ->values();
 
+        $selectedFile = basename(
+            (string) $request->query(
+                'file',
+                $logFiles->first()['name'] ?? 'laravel.log'
+            )
+        );
+
+        $search = trim((string) $request->query('search', ''));
+
+        $perPage = (int) $request->query('per_page', 25);
+
+        if (!in_array($perPage, [10, 25, 50, 100, 250], true)) {
+            $perPage = 25;
+        }
+
+        $entries = collect();
+
+        $selectedPath = $logDirectory . DIRECTORY_SEPARATOR . $selectedFile;
+
+        if (
+            str_ends_with(strtolower($selectedFile), '.log') &&
+            File::exists($selectedPath) &&
+            File::isFile($selectedPath)
+        ) {
+            $content = File::get($selectedPath);
+
+            $entries = $this->parseLogEntries($content);
+
+            /*
+            |--------------------------------------------------------------------------
+            | Latest entry first
+            |--------------------------------------------------------------------------
+            */
+
+            $entries = $entries
+                ->sortByDesc(function ($entry) {
+                    return $entry['timestamp_unix'];
+                })
+                ->values();
+
+            /*
+            |--------------------------------------------------------------------------
+            | Search
+            |--------------------------------------------------------------------------
+            */
+
+            if ($search !== '') {
+                $searchLower = mb_strtolower($search);
+
+                $entries = $entries
+                    ->filter(function ($entry) use ($searchLower) {
+                        $searchable = implode(' ', [
+                            $entry['datetime'],
+                            $entry['date'],
+                            $entry['time'],
+                            $entry['environment'],
+                            $entry['level'],
+                            $entry['message'],
+                            $entry['details'],
+                        ]);
+
+                        return str_contains(
+                            mb_strtolower($searchable),
+                            $searchLower
+                        );
+                    })
+                    ->values();
+            }
+        }
+
         /*
         |--------------------------------------------------------------------------
-        | Search
+        | Pagination
         |--------------------------------------------------------------------------
         */
 
-        if ($search !== '') {
-            $searchLower = mb_strtolower($search);
+        $currentPage = max((int) $request->query('page', 1), 1);
+        $totalEntries = $entries->count();
+        $lastPage = max((int) ceil($totalEntries / $perPage), 1);
 
-            $entries = $entries
-                ->filter(function ($entry) use ($searchLower) {
-                    $searchable = implode(' ', [
-                        $entry['datetime'],
-                        $entry['date'],
-                        $entry['time'],
-                        $entry['environment'],
-                        $entry['level'],
-                        $entry['message'],
-                        $entry['details'],
-                    ]);
-
-                    return str_contains(
-                        mb_strtolower($searchable),
-                        $searchLower
-                    );
-                })
-                ->values();
+        if ($currentPage > $lastPage) {
+            $currentPage = $lastPage;
         }
+
+        $paginatedEntries = $entries
+            ->slice(($currentPage - 1) * $perPage, $perPage)
+            ->values();
+
+        return view('logs.index', [
+            'logFiles'     => $logFiles,
+            'selectedFile' => $selectedFile,
+            'entries'      => $paginatedEntries,
+            'search'       => $search,
+            'perPage'      => $perPage,
+            'currentPage'  => $currentPage,
+            'lastPage'     => $lastPage,
+            'totalEntries' => $totalEntries,
+
+            'firstItem' => $totalEntries > 0
+                ? (($currentPage - 1) * $perPage) + 1
+                : 0,
+
+            'lastItem' => min(
+                $currentPage * $perPage,
+                $totalEntries
+            ),
+        ]);
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Pagination
-    |--------------------------------------------------------------------------
-    */
-
-    $currentPage = max((int) $request->query('page', 1), 1);
-    $totalEntries = $entries->count();
-    $lastPage = max((int) ceil($totalEntries / $perPage), 1);
-
-    if ($currentPage > $lastPage) {
-        $currentPage = $lastPage;
-    }
-
-    $paginatedEntries = $entries
-        ->slice(($currentPage - 1) * $perPage, $perPage)
-        ->values();
-
-    return view('logs.index', [
-        'logFiles'     => $logFiles,
-        'selectedFile' => $selectedFile,
-        'entries'      => $paginatedEntries,
-        'search'       => $search,
-        'perPage'      => $perPage,
-        'currentPage'  => $currentPage,
-        'lastPage'     => $lastPage,
-        'totalEntries' => $totalEntries,
-
-        'firstItem' => $totalEntries > 0
-            ? (($currentPage - 1) * $perPage) + 1
-            : 0,
-
-        'lastItem' => min(
-            $currentPage * $perPage,
-            $totalEntries
-        ),
-    ]);
-}
 
     /**
      * Log file download.
