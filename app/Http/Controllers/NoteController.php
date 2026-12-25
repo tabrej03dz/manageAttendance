@@ -37,71 +37,36 @@ public function __construct(
     }
 
     public function create()
-{
-    $user = auth()->user();
+    {
+        $user = auth()->user();
 
-    if ($user->hasRole('super_admin')) {
+        if ($user->hasRole('super_admin')) {
 
-        // Super Admin: All offices
-        $offices = Office::query()
-            ->orderBy('name')
-            ->get();
+            // Super Admin: All offices
+            $offices = Office::query()
+                ->orderBy('name')
+                ->get();
 
-    } elseif ($user->hasRole('owner')) {
+        } elseif ($user->hasRole('owner')) {
 
-        // Owner: Only owned offices
-        $offices = Office::query()
-            ->where('owner_id', $user->id)
-            ->orderBy('name')
-            ->get();
+            // Owner: Only owned offices
+            $offices = Office::query()
+                ->where('owner_id', $user->id)
+                ->orderBy('name')
+                ->get();
 
-    } else {
+        } else {
 
-        // Admin / Team Leader / Employee:
-        // Only assigned office
-        $offices = Office::query()
-            ->where('id', $user->office_id)
-            ->get();
+            // Admin / Team Leader / Employee:
+            // Only assigned office
+            $offices = Office::query()
+                ->where('id', $user->office_id)
+                ->get();
+        }
+
+        return view('dashboard.note.create', compact('offices'));
     }
 
-    return view('dashboard.note.create', compact('offices'));
-}
-
-    // public function store(Request $request){
-    //     $request->validate([
-    //         'title' => 'required',
-    //         'description' => 'required',
-    //         'office_id' => 'required',
-    //         'role' => 'required_without:employees',
-    //         'employees' => 'required_without:role',
-    //     ]);
-
-    //     $note = Note::create([
-    //         'title' => $request->title,
-    //         'description' => $request->description,
-    //         'office_id' => $request->office_id,
-    //     ]);
-
-    //     if($request->role){
-    //         $users = User::role($request->role)->where('office_id', $request->office_id)->get();
-    //         foreach ($users as $user){
-    //             NoteUser::create(['note_id' => $note->id, 'user_id' => $user->id]);
-    //         }
-    //     }
-    //     if($request->employees){
-    //         if ($request->employees[0] == 'all'){
-    //             $office = Office::find($request->office_id);
-    //             foreach ($office->users as $user){
-    //                 NoteUser::create(['note_id' => $note->id, 'user_id' => $user->id]);
-    //             }
-    //         }else{
-    //             foreach ($request->employees as $key=>$value){
-    //                 NoteUser::create(['note_id' => $note->id, 'user_id' => $value]);
-    //             }
-    //         }
-    //     }
-    //     return redirect('note')->with('success', 'Note created successfully');
-    // }
 
 
     
