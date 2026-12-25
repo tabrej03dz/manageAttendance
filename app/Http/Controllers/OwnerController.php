@@ -98,10 +98,6 @@ class OwnerController extends Controller
         return redirect('owner');
     }
 
-    // public function edit(User $owner){
-    //     return view('dashboard.owner.edit', compact('owner'));
-    // }
-
 
     public function edit(User $owner) {
         if (!$owner->hasRole('owner')) {
