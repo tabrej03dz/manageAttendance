@@ -52,7 +52,7 @@ class PlanController extends Controller
             'start_date' => '',
         ]);
 
-//        dd($request->start_date ? Carbon::createFromFormat('Y-m-d', $request->input('start_date'))->addDays($request->duration)->toDateString() : Carbon::today()->addDays($plan->duration)->toDateString());
+        //        dd($request->start_date ? Carbon::createFromFormat('Y-m-d', $request->input('start_date'))->addDays($request->duration)->toDateString() : Carbon::today()->addDays($plan->duration)->toDateString());
 
         $status = $plan->update([
             'number_of_offices' => $request->number_of_offices,

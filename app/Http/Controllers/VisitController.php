@@ -33,7 +33,6 @@ class VisitController extends Controller
             'latitude' => '',
             'longitude' => '',
         ]);
-//        dd($request->all());
 
         $visit = Visit::create([
             'address' => $request->address,
