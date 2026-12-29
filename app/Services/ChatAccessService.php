@@ -145,14 +145,7 @@ class ChatAccessService
         };
     }
 
-    // public function allowedUsers(User $viewer): Collection
-    // {
-    //     return $this->users()->filter(fn(User $target) => $this->canChat($viewer, $target))
-    //         ->sort(function (User $a, User $b) {
-    //             return ($this->level($b) <=> $this->level($a))
-    //                 ?: strcasecmp((string) $a->name, (string) $b->name);
-    //         })->values();
-    // }
+    
 
     public function allowedUsers(User $viewer): Collection
     {
